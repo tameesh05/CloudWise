@@ -67,8 +67,8 @@ Estimate request shape:
 
 # 7. Important links
 
-- Live frontend: `https://your-cloudwise.vercel.app`
-- Health endpoint: `https://your-cloudwise-api.onrender.com/health`
+- Live frontend: `https://cloudwise-five-lovat.vercel.app`
+- Health endpoint: `https://cloudwise-api-231v.onrender.com/health`
 - GitHub repository: `https://github.com/tameesh05/CloudWise`
 - Demo video: `[add demo video link]`
 
