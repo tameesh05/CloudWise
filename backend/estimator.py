@@ -53,8 +53,10 @@ def estimate(w):
         rows.append({"key":key,"name":label,"compute":round(compute,2),"storage":round(storage,2),"transfer":round(transfer,2),"total":round(compute+storage+transfer,2)})
     needed = [instances_for(x, vm["capacity_rps"]) for x in curve]
     # A scale-up requested in hour h is ready in hour h+1. Assume an initial minimum fleet is warm.
-    served = [needed[0]]
-    for n in needed[1:]: served.append(max(served[-1], n) if n > served[-1] else n)
+    served = [min(needed[0], config.MIN_INSTANCES)]
+    for previous_need, n in zip(needed, needed[1:]):
+        # A scale request from the previous hour becomes available now.
+        served.append(min(n, max(served[-1], previous_need)))
     breaches = [i for i,(r,n) in enumerate(zip(curve,served)) if r > n*vm["capacity_rps"]*config.TARGET_UTILISATION]
     fixed_count = max(needed)
     fixed_cost = fixed_count*vm["rate_per_hour"]*config.MONTH_HOURS
