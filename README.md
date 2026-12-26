@@ -22,12 +22,12 @@ All system parameters live in [`backend/config.py`](backend/config.py): target u
 
 # 3. Technical architecture
 
-See [`architecture.svg`](architecture.svg) for the architecture diagram. The frontend is a responsive HTML/CSS/JavaScript app hosted on Vercel Hobby. The stateless Python FastAPI backend is designed for Render Free. MongoDB Atlas M0 stores scenarios when `MONGODB_URI` is configured. CloudWise recommends one service model and one deployment model from the workload inputs; IaaS, PaaS and SaaS are compared using the same cost model so the decision stays inspectable.
+See [`architecture.png`](architecture.png) or [`architecture.svg`](architecture.svg) for the architecture diagram. The responsive HTML/CSS/JavaScript frontend runs on Vercel Hobby (PaaS: it serves the static app without managing servers). The stateless Python FastAPI backend runs on Render Free (PaaS: the platform builds and runs the web service). MongoDB Atlas M0 (managed database service / DBaaS) persists scenarios when `MONGODB_URI` is configured; no separate object storage is needed. CloudWise recommends one service model and one deployment model from the workload inputs; IaaS, PaaS and SaaS options are compared using the same cost model so the decision stays inspectable.
 
 # 4. Proof of zero cost
 
 - Intended free tiers: Render Free web service, MongoDB Atlas M0, and Vercel Hobby.
-- This project setup did not enter a payment card. No paid services are required to run the local estimator.
+- No payment card was entered during this project setup and no paid plan was started. No paid services are required to run the local estimator.
 - Provider plans, quotas and account eligibility can change; confirm the current limits in each provider account before deployment.
 
 # 5. Scaling to 800 users
@@ -47,9 +47,9 @@ The first limit is likely the Render free backend's available CPU, memory, cold-
    uvicorn backend.main:app --reload
    ```
 
-4. Serve `frontend/` on port 5173 (for example `npx serve frontend -l 5173`). The default API URL is `http://localhost:8000`; set `window.CLOUDWISE_API` in a small script loaded before `app.js` to use another backend URL.
+4. Serve `frontend/` on port 5173 (for example `npx serve frontend -l 5173`). The API URL is set in `frontend/config.js`; it defaults to `http://localhost:8000`.
 
-Environment keys in `.env.example`: `MONGODB_URI`, `MONGODB_DATABASE`, `CORS_ORIGINS`, `VITE_API_URL`.
+Environment keys in `.env.example`: `MONGODB_URI`, `MONGODB_DATABASE`, `CORS_ORIGINS`.
 
 | Method and path | Purpose |
 |---|---|
@@ -76,7 +76,7 @@ Estimate request shape:
 
 1. **MongoDB Atlas:** create an M0 cluster, create a database user, allow the Render service to connect in Network Access, and copy the driver connection string. Replace its username/password placeholders in the Atlas dashboard; do not paste it into Git. Put it in Render as `MONGODB_URI` and set `MONGODB_DATABASE=cloudwise`.
 2. **Render:** create a new Web Service from the GitHub repository (or use the included `render.yaml`). Set root directory to the repository root, runtime Python, build command `pip install -r requirements.txt`, start command `uvicorn backend.main:app --host 0.0.0.0 --port $PORT`, health path `/health`, and environment variables `MONGODB_URI`, `MONGODB_DATABASE`, and `CORS_ORIGINS`. Set `CORS_ORIGINS` to the exact Vercel frontend origin after deployment.
-3. **Vercel:** import the same repository, set the project root directory to `frontend`, and deploy the static site. The included `vercel.json` provides scenario-route rewrites. Add a `config.js` file in the frontend containing `window.CLOUDWISE_API='https://your-service.onrender.com'`, load it before `app.js` in `index.html`, and redeploy (or replace the placeholder with the deployed backend URL before first deployment).
+3. **Vercel:** import the same repository, set the project root directory to `frontend`, and deploy the static site. The included `vercel.json` provides scenario-route rewrites. Edit `frontend/config.js` to set `window.CLOUDWISE_API` to the deployed Render service origin, then redeploy.
 4. Verify the Render `/health` response and open the frontend. Calculate and save a scenario; confirm that `/api/scenarios` returns it and that its `/scenario/{id}` URL opens.
 
 # 8. Declaration
