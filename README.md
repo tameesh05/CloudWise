@@ -1,6 +1,6 @@
 # 1. Project overview
 
-**CloudWise** · Tarun Gupta · Roll number **2500320101217** · **Problem 2** (course 25VA302)
+**CloudWise** · Tameesh Gupta · Roll number **2500320101217** · **Problem 2** (course 25VA302)
 
 Estimate cloud costs, compare deployment choices, and model hourly elasticity.
 
@@ -81,4 +81,4 @@ Estimate request shape:
 
 # 8. Declaration
 
-This is an individual project by Tarun Gupta. AI tools were used to assist with planning, code drafting and implementation; the student should review, understand and be prepared to explain all submitted work.
+This is an individual project by Tameesh Gupta. AI tools were used to assist with planning, code drafting and implementation; the student should review, understand and be prepared to explain all submitted work.
