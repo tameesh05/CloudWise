@@ -47,7 +47,7 @@ The first limit is likely the Render free backend's available CPU, memory, cold-
    uvicorn backend.main:app --reload
    ```
 
-4. Serve `frontend/` on port 5173 (for example `npx serve frontend -l 5173`). The API URL is set in `frontend/config.js`; it defaults to `http://localhost:8000`.
+4. Serve `frontend/` on port 5173 (for example `npx serve frontend -l 5173`). `frontend/config.js` selects `http://127.0.0.1:8000` on localhost and `https://cloudwise-api-231v.onrender.com` on the deployed frontend.
 
 Environment keys in `.env.example`: `MONGODB_URI`, `MONGODB_DATABASE`, `CORS_ORIGINS`.
 
