@@ -6,7 +6,7 @@ Estimate cloud costs, compare deployment choices, and model hourly elasticity.
 
 # 2. System parameters
 
-All system parameters live in [`backend/config.py`](backend/config.py): target utilization 70% (0.70); minimum 1 instance every hour; scale-up delay 1 hour; instance count `max(1, ceil(requests_per_second / (instance_capacity * 0.70)))`; month 30 days / 720 hours.
+All system parameters and recommendation thresholds live in [`backend/config.py`](backend/config.py): target utilization 70% (0.70); minimum 1 instance every hour; scale-up delay 1 hour; instance count `max(1, ceil(requests_per_second / (instance_capacity * target_utilisation)))`; month 30 days / 720 hours. Recommendation thresholds: SaaS at 1,000+ users with peak at or below 150 req/s; Public deployment above 400 req/s or at 5,000+ users when campus residency and OS-control rules do not take priority.
 
 | Rate card item | Price and capacity |
 |---|---|
@@ -22,7 +22,7 @@ All system parameters live in [`backend/config.py`](backend/config.py): target u
 
 # 3. Technical architecture
 
-See [`architecture.png`](architecture.png) or [`architecture.svg`](architecture.svg) for the architecture diagram. The responsive HTML/CSS/JavaScript frontend runs on Vercel Hobby (PaaS: it serves the static app without managing servers). The stateless Python FastAPI backend runs on Render Free (PaaS: the platform builds and runs the web service). MongoDB Atlas M0 (managed database service / DBaaS) persists scenarios when `MONGODB_URI` is configured; no separate object storage is needed. CloudWise recommends one service model and one deployment model from the workload inputs; IaaS, PaaS and SaaS options are compared using the same cost model so the decision stays inspectable.
+See [`architecture.png`](architecture.png) or [`architecture.svg`](architecture.svg) for the architecture diagram. The responsive HTML/CSS/JavaScript frontend runs on Vercel Hobby (PaaS: it serves the static app without managing servers). The stateless Python FastAPI backend runs on Render Free (PaaS: the platform builds and runs the web service). MongoDB Atlas M0 (managed database service / DBaaS) persists scenarios; no separate object storage is needed. The backend reads its model parameters from `backend/config.py`; the frontend sends estimates to the API instead of maintaining a second pricing calculator. CloudWise recommends one service model and one deployment model from the workload inputs; IaaS, PaaS and SaaS options are compared using the same cost model so the decision stays inspectable.
 
 # 4. Proof of zero cost
 

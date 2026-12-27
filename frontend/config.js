@@ -1,2 +1,4 @@
-// Set this to the deployed Render service origin before deploying the frontend.
-window.CLOUDWISE_API = "https://cloudwise-api-231v.onrender.com";
+const localHost = /^(localhost|127\.0\.0\.1)$/.test(window.location.hostname);
+window.CLOUDWISE_API = localHost
+  ? 'http://127.0.0.1:8000'
+  : 'https://cloudwise-api-231v.onrender.com';

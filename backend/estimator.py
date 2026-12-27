@@ -10,15 +10,15 @@ def recommend(w):
         deployment, why_d = "Private", "Your data must stay on campus, so a private deployment keeps the workload within your campus boundary."
     elif w["os_control_needed"]:
         deployment, why_d = "Hybrid", "OS-level control points to IaaS; a hybrid deployment keeps controlled workloads private and allows public capacity for peaks."
-    elif peak > 400 or w["users"] >= 5000:
+    elif peak > config.RECOMMENDATION_THRESHOLDS["public_peak_rps"] or w["users"] >= config.RECOMMENDATION_THRESHOLDS["public_min_users"]:
         deployment, why_d = "Public", "High peak demand or user count benefits from elastic public capacity."
     else:
         deployment, why_d = "Community", "A shared community environment is a cost-conscious fit for this moderate workload."
     if w["os_control_needed"]:
         service, why_s = "IaaS", "OS-level control is required, which needs virtual machines."
-    elif w["users"] >= 1000 and peak <= 150:
+    elif w["users"] >= config.RECOMMENDATION_THRESHOLDS["saas_min_users"] and peak <= config.RECOMMENDATION_THRESHOLDS["saas_max_peak_rps"]:
         service, why_s = "SaaS", "At 1,000+ users with a peak no higher than 150 req/s, per-user SaaS is the simplest managed option."
-    elif peak > 150:
+    elif peak > config.RECOMMENDATION_THRESHOLDS["saas_max_peak_rps"]:
         service, why_s = "IaaS", "Peak demand exceeds one PaaS instance's 150 req/s capacity, so VM sizing offers more control over capacity."
     else:
         service, why_s = "PaaS", "Without OS control and with a peak at or below 150 req/s, managed PaaS fits this workload."
@@ -34,7 +34,7 @@ def estimate(w):
     sizes = config.RATE_CARD["iaas"]
     vm = next((v for v in (sizes["small"], sizes["medium"], sizes["large"]) if peak <= v["capacity_rps"] * config.TARGET_UTILISATION), sizes["large"])
     iaas_hourly = [instances_for(x, vm["capacity_rps"]) * vm["rate_per_hour"] for x in curve]
-    demand_iaas = sum(iaas_hourly) * 30
+    demand_iaas = sum(iaas_hourly) * config.MONTH_DAYS
     peak_iaas = instances_for(peak, vm["capacity_rps"]) * vm["rate_per_hour"] * config.MONTH_HOURS
     reserved_compute = instances_for(peak, vm["capacity_rps"]) * vm["rate_per_hour"] * (1-config.RATE_CARD["iaas"]["reserved_discount"]) * config.MONTH_HOURS
     paas = config.RATE_CARD["paas"]
@@ -46,7 +46,7 @@ def estimate(w):
     for key, label, compute in [
         ("on_demand_iaas", f"On-Demand IaaS · {vm['name']}", demand_iaas),
         ("reserved_iaas", f"Reserved IaaS · {vm['name']}", reserved_compute),
-        ("paas", "PaaS", sum(paas_hourly)*30),
+        ("paas", "PaaS", sum(paas_hourly)*config.MONTH_DAYS),
         ("saas", "SaaS", w["users"]*config.RATE_CARD["saas"]["rate_per_user_month"]),
         ("on_premise", "On-Premise", onprem_compute),
     ]:
@@ -60,9 +60,9 @@ def estimate(w):
     breaches = [i for i,(r,n) in enumerate(zip(curve,served)) if r > n*vm["capacity_rps"]*config.TARGET_UTILISATION]
     fixed_count = max(needed)
     fixed_cost = fixed_count*vm["rate_per_hour"]*config.MONTH_HOURS
-    scaled_cost = sum(needed)*vm["rate_per_hour"]*30
-    waste = (fixed_count*24-sum(needed))/(fixed_count*24)*100 if fixed_count else 0
-    best_mix=min((n*vm["rate_per_hour"]*(1-config.RATE_CARD["iaas"]["reserved_discount"])*config.MONTH_HOURS + sum(max(0,k-n) for k in needed)*vm["rate_per_hour"]*30,n) for n in range(fixed_count+1))
+    scaled_cost = sum(needed)*vm["rate_per_hour"]*config.MONTH_DAYS
+    waste = (fixed_count*config.HOURS_PER_DAY-sum(needed))/(fixed_count*config.HOURS_PER_DAY)*100 if fixed_count else 0
+    best_mix=min((n*vm["rate_per_hour"]*(1-config.RATE_CARD["iaas"]["reserved_discount"])*config.MONTH_HOURS + sum(max(0,k-n) for k in needed)*vm["rate_per_hour"]*config.MONTH_DAYS,n) for n in range(fixed_count+1))
     cloud_total=demand_iaas+storage+transfer
     break_even_month=math.floor(onprem["purchase_cost"]/(cloud_total-onprem["monthly_power_upkeep"]))+1 if cloud_total>onprem["monthly_power_upkeep"] else None
-    return {"workload":w,"recommendation":recommend(w),"cost_comparison":rows,"elasticity":{"instance_size":vm["name"],"capacity_rps":vm["capacity_rps"],"instances_needed":needed,"instances_serving":served,"fixed_peak_instances":fixed_count,"over_provisioning_waste_percent":round(waste,1),"monthly_fixed_peak_compute":round(fixed_cost,2),"monthly_scaled_compute":round(scaled_cost,2),"money_saved_by_scaling":round(fixed_cost-scaled_cost,2),"sla_breach_hours":breaches},"break_even":{"on_premise_monthly":round(onprem_compute,2),"cloud_monthly":round(cloud_total,2),"first_month_on_premise_cheaper":break_even_month},"mixed_plan":{"reserved_instances":best_mix[1],"on_demand_peak_instances":max(0,fixed_count-best_mix[1]),"monthly_compute":round(best_mix[0],2),"note":"Cheapest fleet mix found by checking each reserved base fleet size from zero to peak; residual hourly demand uses on-demand instances."}}
+    return {"workload":w,"recommendation":recommend(w),"cost_comparison":rows,"elasticity":{"instance_size":vm["name"],"capacity_rps":vm["capacity_rps"],"instances_needed":needed,"instances_serving":served,"fixed_peak_instances":fixed_count,"over_provisioning_waste_percent":round(waste,1),"monthly_fixed_peak_compute":round(fixed_cost,2),"monthly_scaled_compute":round(scaled_cost,2),"money_saved_by_scaling":round(fixed_cost-scaled_cost,2),"sla_breach_hours":breaches},"break_even":{"on_premise_monthly":round(onprem_compute,2),"cloud_monthly":round(cloud_total,2),"on_premise_purchase_cost":onprem["purchase_cost"],"on_premise_monthly_upkeep":onprem["monthly_power_upkeep"],"first_month_on_premise_cheaper":break_even_month},"mixed_plan":{"reserved_instances":best_mix[1],"on_demand_peak_instances":max(0,fixed_count-best_mix[1]),"monthly_compute":round(best_mix[0],2),"note":"Cheapest fleet mix found by checking each reserved base fleet size from zero to peak; residual hourly demand uses on-demand instances."}}

@@ -18,3 +18,11 @@ RATE_CARD = {
     "storage_per_gb_month": 2,
     "transfer_out_per_gb": 5,
 }
+
+# Explainable recommendation thresholds used by backend/estimator.py.
+RECOMMENDATION_THRESHOLDS = {
+    "saas_min_users": 1000,
+    "saas_max_peak_rps": 150,
+    "public_peak_rps": 400,
+    "public_min_users": 5000,
+}
