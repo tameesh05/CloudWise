@@ -70,7 +70,7 @@ Estimate request shape:
 - Live frontend: `https://cloudwise-five-lovat.vercel.app`
 - Health endpoint: `https://cloudwise-api-231v.onrender.com/health`
 - GitHub repository: `https://github.com/tameesh05/CloudWise`
-- Demo video: `[add demo video link]`
+- Demo video: [CloudWise — ABES Cloud Hackathon 2026 Problem 2 Demo](https://youtu.be/mGY2dsGCXL8) (Unlisted)
 
 ## Connect MongoDB Atlas, Render and Vercel
 
